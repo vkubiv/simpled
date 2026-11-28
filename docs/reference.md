@@ -916,6 +916,8 @@ About `/ping`: Traefik's built-in ping router is ``PathPrefix(`/ping`)``, which 
 
 Both are Swarm only: set on `k8s`, `local` or standalone Docker they fail validation. The gateway publishes its ports in host mode, so it answers only on the nodes running it; global by default keeps a node loss or a reschedule from moving the one gateway away from the address DNS or the load balancer points at. Use `placement` constraints to keep it off nodes that should not take traffic.
 
+On Swarm the gateway opens a new connection to the service for every request (`serversTransport.maxIdleConnsPerHost: -1`). A service's address is its virtual IP, which Swarm balances per connection, not per request: with reused connections, a few tasks would take every request under steady load while the others sat idle. A connection per request spreads them evenly, at the cost of a TCP handshake on the overlay network for each one.
+
 #### Behind a load balancer (AWS ALB)
 
 CloudFront → an internal ALB that terminates TLS with an ACM certificate → plain HTTP to Traefik on port 80 of every swarm node:

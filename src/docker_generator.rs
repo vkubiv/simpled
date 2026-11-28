@@ -1264,6 +1264,12 @@ fn generate_traefik_swarm(
         upstream,
         resolved_spec.ingress.access_log,
     )?;
+    // A service's address is its virtual IP, which Swarm balances per
+    // connection. A reused connection keeps sending to the same task, so under
+    // steady load a few tasks take every request: one connection per request
+    // spreads them.
+    writeln!(static_conf, "serversTransport:")?;
+    writeln!(static_conf, "  maxIdleConnsPerHost: -1")?;
 
     generate_traefik_dynamic_config(
         &resolved_spec.ingress,

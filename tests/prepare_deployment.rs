@@ -320,6 +320,12 @@ fn swarm_gateway_publishes_its_ports_in_host_mode() {
 
     let traefik = read(&ingress.join("traefik").join("traefik.yml"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(&traefik).unwrap();
+    assert_eq!(
+        parsed["serversTransport"]["maxIdleConnsPerHost"].as_i64(),
+        Some(-1),
+        "{}",
+        traefik
+    );
     for entrypoint in ["web", "websecure"] {
         assert_eq!(
             parsed["entryPoints"][entrypoint]["forwardedHeaders"]["trustedIPs"][1].as_str(),
@@ -346,6 +352,7 @@ fn trusted_proxies_reach_the_standalone_gateway() {
         "{}",
         traefik
     );
+    assert!(!traefik.contains("serversTransport"), "{}", traefik);
     // Standalone publishing is untouched: no mesh in front of `docker run -p`.
     assert!(read(&out.join("deploy.sh")).contains(" -p 80:80"));
 }
